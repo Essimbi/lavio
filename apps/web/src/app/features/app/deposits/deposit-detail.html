@@ -6,7 +6,12 @@
   >
     <a class="lv-link-button" routerLink="/app/deposits">Tous les dépôts</a>
     @if (d.printable) {
-      <a class="lv-primary" [routerLink]="['/print/ticket', d.id]">Imprimer le ticket</a>
+      @if (ticketWhatsappUrl(); as wa) {
+        <a class="lv-whatsapp" [href]="wa" target="_blank" rel="noopener"
+          >Envoyer le ticket sur WhatsApp</a
+        >
+      }
+      <a class="lv-secondary" [routerLink]="['/print/ticket', d.id]">Ticket</a>
       <a class="lv-secondary" [routerLink]="['/print/labels', d.id]">Étiquettes</a>
     }
     @if (!['DRAFT', 'PENDING_APPROVAL', 'CANCELLED'].includes(d.status)) {
@@ -27,7 +32,7 @@
       <p class="font-semibold">
         Remise de {{ d.discountXaf | xaf }} en attente de validation par la responsable.
       </p>
-      <p class="text-sm">Le ticket ne peut pas être imprimé avant la validation.</p>
+      <p class="text-sm">Le ticket ne peut pas être envoyé ni imprimé avant la validation.</p>
       @if (auth.hasTenantRole() && d.approvalId) {
         <div class="mt-3 flex gap-2">
           <button type="button" class="lv-primary" (click)="approve(d.approvalId)">

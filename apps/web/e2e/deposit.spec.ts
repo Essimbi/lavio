@@ -61,17 +61,20 @@ test('parcours 1 : dépôt de 3 articles et ticket en moins de 90 secondes', asy
   // Total en direct : 2 × 1 000 + 1 000 + 5 000.
   await expect(page.locator('.grand-total')).toHaveText(/8\s000\sFCFA/);
 
-  // Enregistrer et imprimer (Ctrl + Entrée).
+  // Enregistrer (Ctrl + Entrée) : le ticket s'ouvre avec l'envoi WhatsApp, sans impression automatique.
   await act(() => page.keyboard.press('Control+Enter'));
-  await expect(page).toHaveURL(/\/print\/ticket\/.+auto=1/);
+  await expect(page).toHaveURL(/\/print\/ticket\/[^?]+$/);
   const ticket = page.getByRole('article', { name: 'Ticket de dépôt' });
   await expect(ticket.locator('.number')).toHaveText(/^N° \d{6}$/);
   await expect(ticket.getByRole('img', { name: 'QR code du ticket' })).toBeVisible();
   await expect(ticket).toContainText('Client Fidèle E2E');
   await expect(ticket).toContainText('Présentez ce ticket au retrait');
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed))
-    .toBe(1);
+  const whatsapp = page.getByRole('link', { name: 'Envoyer au client sur WhatsApp' });
+  await expect(whatsapp).toHaveAttribute(
+    'href',
+    /^https:\/\/wa\.me\/\d+\?text=.*Client%20Fid%C3%A8le%20E2E/,
+  );
+  expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(0);
 
   const seconds = (Date.now() - started) / 1000;
   test.info().annotations.push({
@@ -105,10 +108,10 @@ test('une remise au-delà du seuil bloque le ticket jusqu’à la validation de 
   await expect(
     page.getByRole('status').filter({ hasText: 'la responsable devra la valider' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Enregistrer et imprimer' }).click();
+  await page.getByRole('button', { name: 'Enregistrer le dépôt' }).click();
 
   await expect(page.getByText('en attente de validation par la responsable')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Imprimer le ticket' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Envoyer le ticket sur WhatsApp' })).toHaveCount(0);
   const depositUrl = page.url();
   const ticket = ((await page.getByRole('heading', { level: 1 }).textContent()) ?? '').replace(
     /\D/g,
@@ -128,5 +131,5 @@ test('une remise au-delà du seuil bloque le ticket jusqu’à la validation de 
   await ownerContext.close();
 
   await page.goto(depositUrl);
-  await expect(page.getByRole('link', { name: 'Imprimer le ticket' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Envoyer le ticket sur WhatsApp' })).toBeVisible();
 });

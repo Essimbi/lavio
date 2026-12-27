@@ -29,7 +29,7 @@ async function discountFromCounter(browser: Browser): Promise<string> {
   await search.press('Enter');
   await page.getByLabel('Article 1', { exact: true }).selectOption({ label: 'Costume' });
   await page.getByLabel('Remise (FCFA)').fill('2000');
-  await page.getByRole('button', { name: 'Enregistrer et imprimer' }).click();
+  await page.getByRole('button', { name: 'Enregistrer le dépôt' }).click();
   await expect(page.getByText('en attente de validation par la responsable')).toBeVisible();
   const ticket = ((await page.getByRole('heading', { level: 1 }).textContent()) ?? '').replace(
     /\D/g,

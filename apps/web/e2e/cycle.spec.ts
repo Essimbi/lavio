@@ -63,7 +63,7 @@ test('cycle complet : dépôt, suivi, contrôle qualité, encaissement, restitut
   await search.press('Enter');
   await page.getByLabel('Article 1', { exact: true }).selectOption({ label: 'Chemise' });
   await expect(page.locator('.grand-total')).toHaveText(/1\s000\sFCFA/);
-  await page.getByRole('button', { name: 'Enregistrer et imprimer' }).click();
+  await page.getByRole('button', { name: 'Enregistrer le dépôt' }).click();
   await expect(page).toHaveURL(/\/print\/ticket\/.+/);
   const depositId = new URL(page.url()).pathname.split('/').pop() ?? '';
   const number = (await page.locator('.ticket .number').textContent())?.replace(/\D/g, '') ?? '';

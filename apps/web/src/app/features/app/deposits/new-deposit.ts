@@ -69,7 +69,7 @@ const emptyLine = (): Line => ({
 
 /**
  * Nouveau dépôt (docs/08) : écran unique, pensé pour le clavier — client, articles, total en direct,
- * « Enregistrer et imprimer ». Objectif : moins de 90 secondes pour un client existant.
+ * « Enregistrer le dépôt » (puis ticket à envoyer sur WhatsApp). Objectif : moins de 90 secondes pour un client existant.
  */
 @Component({
   selector: 'lv-new-deposit',
@@ -318,7 +318,7 @@ export class NewDeposit {
       );
       this.idempotencyKey = crypto.randomUUID();
       if (deposit.printable) {
-        await this.router.navigate(['/print/ticket', deposit.id], { queryParams: { auto: 1 } });
+        await this.router.navigate(['/print/ticket', deposit.id]);
       } else {
         this.toast.success(
           `Dépôt n° ${deposit.ticketNumber} enregistré. ${deposit.blockedReason ?? ''}`,
@@ -329,7 +329,7 @@ export class NewDeposit {
       // Clé conservée : un nouvel envoi du même dépôt ne crée jamais de doublon.
       this.error.set(
         e instanceof ApiError && e.isQueued
-          ? 'Pas de réseau : le dépôt est en attente d’envoi. Le ticket s’imprimera dès le retour du réseau, depuis la liste des dépôts.'
+          ? 'Pas de réseau : le dépôt est en attente d’envoi. Le ticket pourra être envoyé dès le retour du réseau, depuis la liste des dépôts.'
           : errorMessage(e),
       );
     } finally {

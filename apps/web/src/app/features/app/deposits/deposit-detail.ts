@@ -37,6 +37,7 @@ import { DepositChip, ItemChip } from '../../../shared/ui/status-chip/deposit-ch
 import { errorMessage, Toast } from '../../../shared/ui/toast/toast.service';
 import { compressImage, uploadToBlob } from '../../../shared/upload/photo-upload';
 import { openPaymentDialog } from '../payments/payment-dialog';
+import { ticketWhatsappUrl } from '../../print/ticket-whatsapp';
 
 const SYMBOL_LABELS = new Map(CARE_SYMBOLS.map((s) => [s.code, s.label]));
 const CHECK_LABELS = new Map<string, string>(RECEPTION_CHECKLIST.map((c) => [c.key, c.label]));
@@ -72,6 +73,17 @@ export class DepositDetail {
     params: () => this.id(),
     loader: ({ params }) => this.api.deposit(params),
   });
+  /** Ticket chargé seulement quand il est imprimable, pour le bouton « Envoyer sur WhatsApp ». */
+  private readonly ticket = resource({
+    params: () =>
+      this.deposit.hasValue() && this.deposit.value().printable
+        ? this.deposit.value().id
+        : undefined,
+    loader: ({ params }) => this.api.ticket(params),
+  });
+  protected readonly ticketWhatsappUrl = computed(() =>
+    this.ticket.hasValue() ? ticketWhatsappUrl(this.ticket.value()) : null,
+  );
   protected readonly isCashier = computed(() => this.auth.hasTenantRole('CASHIER'));
   protected readonly canSeePayments = computed(() =>
     this.auth.hasTenantRole('CASHIER', 'ACCOUNTANT'),
@@ -142,7 +154,10 @@ export class DepositDetail {
   }
 
   protected approve = (approvalId: string) =>
-    this.run(() => this.api.approve(approvalId), 'Remise validée : le ticket peut être imprimé.');
+    this.run(
+      () => this.api.approve(approvalId),
+      'Remise validée : le ticket peut être envoyé au client.',
+    );
 
   protected async reject(approvalId: string): Promise<void> {
     const ok = await confirmAction(this.dialog, {

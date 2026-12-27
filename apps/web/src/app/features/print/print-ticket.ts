@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  effect,
+  computed,
   inject,
   input,
   resource,
@@ -12,10 +12,12 @@ import { PressingApi } from '../../core/api/pressing-api';
 import { FrDatePipe, FrDateTimePipe, PhonePipe, XafPipe } from '../../shared/format/format';
 import { errorMessage } from '../../shared/ui/toast/toast.service';
 import { qrDataUrl } from './qr';
+import { ticketWhatsappUrl } from './ticket-whatsapp';
 
 /**
  * Ticket thermique 80 mm (docs/09) : impression par le navigateur, texte noir sur blanc,
- * numéro en grand et en toutes lettres, QR code de 28 mm.
+ * numéro en grand et en toutes lettres, QR code de 28 mm. Action principale : envoyer le ticket
+ * au client sur WhatsApp (lien prérempli) ; l'impression reste possible.
  */
 @Component({
   selector: 'lv-print-ticket',
@@ -23,7 +25,12 @@ import { qrDataUrl } from './qr';
   template: `
     <div class="print-toolbar no-print">
       <a class="lv-link-button" [routerLink]="['/app/deposits', id()]">Retour au dépôt</a>
-      <button type="button" class="lv-primary" (click)="print()">Imprimer le ticket</button>
+      @if (ticket.hasValue()) {
+        <a class="lv-whatsapp" [href]="whatsappUrl()" target="_blank" rel="noopener"
+          >Envoyer au client sur WhatsApp</a
+        >
+      }
+      <button type="button" class="lv-secondary" (click)="print()">Imprimer</button>
       <a class="lv-secondary" [routerLink]="['/print/labels', id()]">Étiquettes</a>
       <a class="lv-secondary" routerLink="/app/deposits/new">Nouveau dépôt</a>
     </div>
@@ -124,8 +131,6 @@ import { qrDataUrl } from './qr';
 })
 export class PrintTicket {
   readonly id = input.required<string>();
-  /** `?auto=1` : impression lancée dès que le ticket est prêt. */
-  readonly auto = input<string>();
   private readonly api = inject(PressingApi);
   protected readonly ticket = resource({
     params: () => this.id(),
@@ -135,17 +140,10 @@ export class PrintTicket {
     params: () => (this.ticket.hasValue() ? this.ticket.value().qrPayload : undefined),
     loader: ({ params }) => qrDataUrl(params),
   });
+  protected readonly whatsappUrl = computed(() =>
+    this.ticket.hasValue() ? ticketWhatsappUrl(this.ticket.value()) : null,
+  );
   protected readonly message = errorMessage;
-  private printed = false;
-
-  constructor() {
-    effect(() => {
-      if (this.auto() && this.qr.hasValue() && !this.printed) {
-        this.printed = true;
-        setTimeout(() => this.print(), 250);
-      }
-    });
-  }
 
   protected print(): void {
     window.print();
